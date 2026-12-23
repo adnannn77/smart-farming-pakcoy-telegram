@@ -1,35 +1,3 @@
-/*
-  =====================================================================
-   PENYIRAMAN OTOMATIS PAKCOY + MONITORING TANDON (ESP32 + TELEGRAM)
-  =====================================================================
-
-  RANGKAIAN PIN
-  ---------------------------------------------------------------------
-  Sensor kelembapan tanah : VCC -> 3V3   | GND -> GND | AO -> D34
-  Sensor ketinggian air   : +   -> 3V3   | -   -> GND | S  -> D35
-  Modul relay             : VCC -> 3V3 (BUKAN VIN) | GND -> GND | IN -> D26
-  Pompa (terminal relay)  : Baterai(+) -> COM 
-                            NO         -> Pompa(+)
-                            Pompa(-)   -> Baterai(-)   (NC dibiarkan kosong)
-  Daya ESP32              : kabel microUSB ke laptop / charger HP 2A
-                            (terpisah dari baterai pompa)
-
-  LIBRARY (Tools > Manage Libraries)
-  ---------------------------------------------------------------------
-  - UniversalTelegramBot (Brian Lough)
-  - ArduinoJson (Benoit Blanchon)
-
-  CARA KERJA
-  ---------------------------------------------------------------------
-  - Tanah < 50%  -> pompa menyiram 3 detik, lalu jeda 5 detik agar air
-                    meresap, lalu cek lagi. Diulang sampai tanah >= 70%.
-  - Air tandon <= 10% -> pompa tidak boleh nyala + notif "Air Akan Habis".
-  - Kalau sudah 10 putaran tapi tanah belum 70%, penyiraman dihentikan
-    demi keamanan (kemungkinan sensor lepas atau selang bocor).
-  - Penyiraman otomatis tetap jalan walaupun WiFi putus.
-  =====================================================================
-*/
-
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <UniversalTelegramBot.h>
@@ -39,7 +7,7 @@
 const char* WIFI_SSID = "nama wifi user";        // ESP32 tidak bisa WiFi 5 GHz
 const char* WIFI_PASS = "password wifi user";
 #define BOT_TOKEN "bot token yang user dapat"     // pakai token BARU setelah /revoke
-#define CHAT_ID   "tanya AI"
+#define CHAT_ID   "YOUR_CHAT_ID"
 
 // ===================== 2. PIN =====================
 const int PIN_SOIL  = 34;   // AO sensor tanah

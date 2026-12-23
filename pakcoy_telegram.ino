@@ -3,44 +3,37 @@
 #include <UniversalTelegramBot.h>
 #include <ArduinoJson.h>
 
-// ===================== 1. WAJIB DIISI =====================
-const char* WIFI_SSID = "nama wifi user";        // ESP32 tidak bisa WiFi 5 GHz
+const char* WIFI_SSID = "nama wifi user";
 const char* WIFI_PASS = "password wifi user";
-#define BOT_TOKEN "bot token yang user dapat"     // pakai token BARU setelah /revoke
+#define BOT_TOKEN "bot token yang user dapat"
 #define CHAT_ID   "YOUR_CHAT_ID"
 
-// ===================== 2. PIN =====================
-const int PIN_SOIL  = 34;   // AO sensor tanah
-const int PIN_WATER = 35;   // S sensor air
-const int PIN_RELAY = 26;   // IN relay
+const int PIN_SOIL  = 34;
+const int PIN_WATER = 35;
+const int PIN_RELAY = 26;
 
-// Relay kamu aktif LOW: sinyal LOW = pompa nyala, HIGH = pompa mati
 #define RELAY_ON  LOW
 #define RELAY_OFF HIGH
 
-// ===================== 3. KALIBRASI SENSOR =====================
-// Angka mentah ADC (0 - 4095). Ganti dengan hasil kalibrasimu sendiri.
-const int SOIL_KERING = 4095;   // sensor di udara / tanah kering
-const int SOIL_BASAH  = 1500;   // sensor di tanah yang baru disiram
-const int AIR_KOSONG  = 0;      // sensor air tidak terendam
-const int AIR_PENUH   = 1850;   // sensor air terendam sampai batas atas
+const int SOIL_KERING = 4095;
+const int SOIL_BASAH  = 1500;
+const int AIR_KOSONG  = 0;
+const int AIR_PENUH   = 1850;
 
-// ===================== 4. ATURAN PENYIRAMAN =====================
-const int BATAS_MULAI_SIRAM = 50;   // % tanah, di bawah ini pompa mulai
-const int BATAS_STOP_SIRAM  = 70;   // % tanah, sampai sini pompa berhenti
-const int BATAS_AIR_KRITIS  = 10;   // % tandon, di bawah ini pompa dilarang nyala
-const int BATAS_AIR_AMAN    = 25;   // % tandon, dianggap sudah diisi ulang
+const int BATAS_MULAI_SIRAM = 50;
+const int BATAS_STOP_SIRAM  = 70;
+const int BATAS_AIR_KRITIS  = 10;
+const int BATAS_AIR_AMAN    = 25;
 
-const unsigned long LAMA_POMPA_MS        = 3000;   // sekali semprot
-const unsigned long LAMA_RESAP_MS        = 5000;   // jeda agar air meresap
-const int           MAKS_PUTARAN         = 10;     // pengaman pompa
-const unsigned long LAMA_SIRAM_MANUAL_MS = 5000;   // tombol Siram Manual
+const unsigned long LAMA_POMPA_MS        = 3000;
+const unsigned long LAMA_RESAP_MS        = 5000;
+const int           MAKS_PUTARAN         = 10;
+const unsigned long LAMA_SIRAM_MANUAL_MS = 5000;
 
-const unsigned long INTERVAL_BOT_MS    = 1000;   // cek pesan Telegram
-const unsigned long INTERVAL_SERIAL_MS = 2000;   // cetak data ke Serial Monitor
-const unsigned long INTERVAL_WIFI_MS   = 10000;  // coba sambung ulang WiFi
+const unsigned long INTERVAL_BOT_MS    = 1000;
+const unsigned long INTERVAL_SERIAL_MS = 2000;
+const unsigned long INTERVAL_WIFI_MS   = 10000;
 
-// ===================== VARIABEL SISTEM =====================
 WiFiClientSecure client;
 UniversalTelegramBot bot(BOT_TOKEN, client);
 
@@ -65,7 +58,6 @@ const String KEYBOARD =
   " [\"🛑 Stop Pompa\"],"
   " [\"🟢 Auto ON\", \"⚪ Auto OFF\"]]";
 
-// ===================== FUNGSI POMPA =====================
 void pompa(bool nyala) {
   digitalWrite(PIN_RELAY, nyala ? RELAY_ON : RELAY_OFF);
   pompaNyala = nyala;
@@ -76,7 +68,6 @@ void pindahFase(Fase baru) {
   faseMulai = millis();
 }
 
-// ===================== FUNGSI SENSOR =====================
 int bacaRataRata(int pin) {
   long total = 0;
   for (int i = 0; i < 10; i++) {
@@ -110,7 +101,6 @@ String kondisiAir(int persen) {
   return "Aman ✅";
 }
 
-// ===================== FUNGSI TELEGRAM =====================
 bool wifiOK() {
   return WiFi.status() == WL_CONNECTED;
 }
@@ -190,7 +180,6 @@ void prosesPesan(int jumlah) {
   }
 }
 
-// ===================== FUNGSI WIFI =====================
 void sambungWiFi() {
   Serial.print("Menghubungkan ke WiFi: ");
   Serial.println(WIFI_SSID);
@@ -212,13 +201,12 @@ void sambungWiFi() {
   }
 }
 
-// ===================== SETUP =====================
 void setup() {
   Serial.begin(115200);
   delay(500);
 
   pinMode(PIN_RELAY, OUTPUT);
-  pompa(false);                 // pompa dipastikan mati saat baru menyala
+  pompa(false);
 
   Serial.println("\n========================================");
   Serial.println(" SISTEM PENYIRAMAN PAKCOY");
@@ -239,18 +227,15 @@ void setup() {
   }
 }
 
-// ===================== LOOP =====================
 void loop() {
   unsigned long sekarang = millis();
 
-  // --- Jaga koneksi WiFi ---
   if (!wifiOK() && sekarang - terakhirCobaWiFi > INTERVAL_WIFI_MS) {
     terakhirCobaWiFi = sekarang;
     Serial.println("WiFi terputus, mencoba sambung ulang...");
     WiFi.reconnect();
   }
 
-  // --- Cek pesan Telegram ---
   if (wifiOK() && sekarang - terakhirCekBot > INTERVAL_BOT_MS) {
     terakhirCekBot = sekarang;
     int jumlah = bot.getUpdates(bot.last_message_received + 1);
@@ -260,11 +245,9 @@ void loop() {
     }
   }
 
-  // --- Baca sensor ---
   tanahPersen = bacaTanahPersen();
   airPersen = bacaAirPersen();
 
-  // --- Pengaman tandon ---
   if (airPersen <= BATAS_AIR_KRITIS) {
     if (pompaNyala) {
       pompa(false);
@@ -280,7 +263,6 @@ void loop() {
     notifAirHabisTerkirim = false;
   }
 
-  // --- Logika penyiraman ---
   switch (fase) {
     case DIAM:
       if (modeOtomatis && tanahPersen < BATAS_MULAI_SIRAM && airPersen > BATAS_AIR_KRITIS) {
@@ -328,7 +310,6 @@ void loop() {
       break;
   }
 
-  // --- Tampilkan data di Serial Monitor ---
   if (sekarang - terakhirSerial > INTERVAL_SERIAL_MS) {
     terakhirSerial = sekarang;
     Serial.print("Tanah: ");   Serial.print(tanahPersen);
